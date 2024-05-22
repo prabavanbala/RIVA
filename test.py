@@ -126,7 +126,7 @@ if __name__ == '__main__':
             batch_size=SimDataset2D_unaligned(dataset=args.dataset, flag='test').__len__(), shuffle=False,
             generator=torch.Generator(device='cpu'))
 
-    ckpt_content_path = 'results_unaligned/cfg_default_unaligned-unaligned-locx-exp2024-05-15/RUN_/best_val_epoch431_loss7108.9557.pkl'
+    ckpt_content_path = 'TO BE ADDED'
     pred_path = './results/predictions/' + ckpt_content_path.split('/')[1]
     ckpt_path = './' + ckpt_content_path
 
