@@ -1,0 +1,46 @@
+# extra parameters
+model_name: RIVA
+# train & test hype-parameters.
+seed: 42 # 25 # 42
+num_epochs: 800
+batch_size: 128
+init_lr: 1e-5
+weight_decay: 0.0
+lr_reduce_factor: 0.9
+lr_schedule_patience: 10
+min_lr: 1e-6
+variance: 5e-2  # kuramoto5:5e-2;kuramoto10:5e-5;
+
+# model hype-parameters.
+num_nodes: 5
+num_heads: 8
+dropout: 0.0
+residual: true
+pred_steps: 50
+
+# parameters in enc
+enc_num_layers: 3
+enc_emb_type: 1   # one layer mlp
+graph_structure: 1  # average of all transformer layers
+
+# parameters in dec
+dec_num_layers: 3
+PE: false
+prop: true
+prop_depth: 2
+predictor: MLP
+
+# dimensions of input feature
+input_dim: 100 # known before
+hid_dim: 256
+output_dim: 256
+tau: 1.5
+hard: true
+eps: 1e-10
+
+# data path.
+dataset: kuramoto5
+field: sinphi
+dim: x # useless(can be anything and no judgement in codes), for this dataset with one dimension
+
+result_path: ./results/

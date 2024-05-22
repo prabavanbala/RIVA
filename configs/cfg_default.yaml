@@ -1,0 +1,40 @@
+# extra parameters
+model_name: RIVA
+
+# train & test hype-parameters.
+seed: 42 # 25 # 42
+num_epochs: 1000
+batch_size: 64
+init_lr: 1e-5
+weight_decay: 0.0
+lr_reduce_factor: 0.9
+lr_schedule_patience: 10
+min_lr: 1e-6
+variance: 5e-5 # for metrics.nll_gaussian()
+
+# model hype-parameters.
+num_nodes: 5
+num_heads: 8
+dropout: 0.0
+residual: true
+pred_steps: 10
+
+# parameters in enc
+enc_num_layers: 3
+enc_emb_type: 1   # one layer mlp
+graph_structure: 1  # average of all transformer layers
+
+# parameters in dec
+dec_num_layers: 3
+prop_depth: 2
+
+# dimensions of input feature
+input_dim: 100 # known before
+hid_dim: 256
+output_dim: 256
+# data path.
+dataset: springs5_100
+field: loc
+dim: x
+
+result_path: ./results/
