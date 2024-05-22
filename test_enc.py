@@ -108,7 +108,7 @@ if __name__ == '__main__':
                          input_length=args.input_dim, lable_length=args.pred_steps),
             batch_size=SimDataset2D(dataset=args.dataset, flag='test').__len__(), shuffle=False,
             generator=torch.Generator(device='cpu'))
-    ckpt_content_path = 'results_enc/cfg_default_enc-springs10_rain-locx-exp2024-03-01(exp)/RUN_/best_val_epoch490_acc0.9853.pkl'
+    ckpt_content_path = 'TO BE ADDED'
     pred_path = './results_enc/predictions/' + ckpt_content_path.split('/')[1]
     ckpt_path = './' + ckpt_content_path
 
@@ -141,79 +141,4 @@ if __name__ == '__main__':
     # np.save(pred_path + '-g.npy', pred_adj)
 
     # ############################################################################# #
-    # Analyse
-    # pred_output = pred_output.cpu()
-    # pred_adj = pred_adj.cpu()
-    # pred_adj = pred_adj - np.eye(args.num_nodes)
-    # pred_adj[pred_adj < 0.0] = 0
-    #
-    # data_test = next(iter(test_loader))
-    # test_output = data_test[1].cpu()
-    # test_adj = data_test[2].cpu()
-    #
-    # # !
-    # # pred_adj = pred_adj + test_adj
-    # # pred_adj[pred_adj > 1.0] = 1.0
-    #
-    # # ############################## PLOT ####################################### #
-    # # fig, axs = plt.subplots(nrows=1, ncols=args.num_nodes+2)
-    # fig, axs = plt.subplots(nrows=1 + np.int_(args.num_nodes / 5), ncols=args.num_nodes)
-    # idx = 8
-    # for i in range(args.num_nodes):
-    #     axs[np.int_(i / 5), i % 5].plot(pred_output[idx, i, :], 'r', label='pred')
-    #     axs[np.int_(i / 5), i % 5].plot(test_output[idx, i, :], 'b', label='real')
-    #
-    # # axs[args.num_nodes].matshow(pred_adj[idx, ...], label='pred_adj')
-    # # axs[args.num_nodes + 1].matshow(test_adj[idx, ...], label='test_adj')
-    # axs[np.int_(args.num_nodes / 5), 0].matshow(pred_adj[idx, ...], label='pred_adj')
-    # axs[np.int_(args.num_nodes / 5), 1].matshow(test_adj[idx, ...], label='test_adj')
-    # # relation matrix propagation
-    #
-    # g_pow2 = np.matmul(test_adj[idx, ...], test_adj[idx, ...])
-    # g_pow3 = np.matmul(g_pow2, test_adj[idx, ...])
-    # g_pow2[g_pow2 > 1] = 1
-    # g_pow3[g_pow3 > 1] = 1
-    # axs[np.int_(args.num_nodes / 5), 2].matshow(g_pow2, label='test_adj^2')
-    # axs[np.int_(args.num_nodes / 5), 3].matshow(g_pow3, label='test_adj^3')
-    #
-    # # plt.legend()
-    # # plt.show()
-    #
-    # # Calculate mse for every node in single sample #
-    # errors = []
-    # for i in range(args.num_nodes):
-    #     tmp = np.sum(np.square((np.array(test_output[idx, i, :]) - np.array(pred_output[idx, i, :]))))
-    #     errors.append(tmp / args.pred_steps)
-    #
-    # print(f'errors:{errors}')
-    #
-    # # ############################################################################# #
-    # # ROC curve and AUC calculation #
-    # # past: calculate auc of one single sample
-    # # g_pred = pred_adj[idx, ...].flatten()
-    # # g_real = test_adj[idx, ...].flatten()
-    #
-    # # NEW: calculate auc of all dataset
-    # g_pred = pred_adj.flatten()
-    # g_real = test_adj.flatten()
-    #
-    # auc_score = roc_auc_score(g_real, g_pred)
-    # print(f'auc_score: {auc_score}')
-    # print(f'recall: {recall_score(g_real, g_pred)}')
-    # print(f'accuracy: {accuracy_score(g_real, g_pred)}')
-    # print(f'precision: {precision_score(g_real, g_pred)}')
-    #
-    # fpr, tpr, threshold = metrics.roc_curve(g_real, g_pred)
-    # roc_auc = metrics.auc(fpr, tpr)
-    # plt.figure(figsize=(6, 6))
-    # plt.title('Validation ROC')
-    # plt.plot(fpr, tpr, 'b', label='Val AUC = %0.3f' % roc_auc)
-    # plt.legend(loc='lower right')
-    # plt.plot([0, 1], [0, 1], 'r--')
-    # plt.xlim([0, 1])
-    # plt.ylim([0, 1])
-    # plt.ylabel('True Positive Rate')
-    # plt.xlabel('False Positive Rate')
-    # plt.show()
-    #
-    # # ############################################################################# #
+
