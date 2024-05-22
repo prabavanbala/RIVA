@@ -3,22 +3,6 @@ import torch.nn as nn
 import torch.nn.functional as F
 from modules.graph_transformer import GraphTransformerLayer, MaskedGraphTransformerLayer
 
-'''
-This .py is used for designing a encoder-only  module.
-Class Encoder is duplicated from RiFormer.py and is modified according to new ideas;
-this sub-work is to test the utility of encoder only and redesign a lighter RI model based on graph transformer.
-# ---------------------------------------------------- #
-How to map attentions to exact a network structure?
-1: ONLY PREDICTION ADJS
-    a. original styles;(average)
-    b. weighted addition;
-    c.
-2. BOTH ADJS AND DYNAMICS
-    a. followed by a mlp/lstm;
-    b. masked graph-transformer; 
-
-'''
-
 
 class Encoder(nn.Module):
     def __init__(self, num_nodes, in_dim, hid_dim, out_dim, num_heads, emb_type, num_layers, pred_steps, dropout=0.0,
@@ -81,12 +65,6 @@ class Encoder(nn.Module):
         # h = self.predictor(h, logits)
         return h, logits
 
-
-'''
-predict the future dynamics with the relations gotten from the previous dynamics;
-here, we need to make use of the logits and the previous dynamics;
-1.
-'''
 
 
 class EncPredictor_MLP(nn.Module):
