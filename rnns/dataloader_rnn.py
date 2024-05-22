@@ -69,7 +69,6 @@ class SimDataset2D(Dataset):
         return self.x[index], self.y[index]
 
     def __len__(self):
-        # 返回数据的长度
         return len(self.x)
 
     # =========================================================#
