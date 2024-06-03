@@ -13,7 +13,7 @@ from tqdm import tqdm
 from data.my_dataset import SimDataset2D, SimDataset1D
 from modules.Encoder import Encoder
 from utils.args import arg_parse
-from utils.metrics import nll_gaussian, kl_categorical_uniform, edge_accuracy, edge_tot_pearson
+from utils.metrics import edge_tot_pearson
 from utils.utils import set_seeds
 
 '''
@@ -37,7 +37,6 @@ def train_epoch(model, optimizer, device, train_loader, args, epoch):
 
         # adj loss
         adj_loss = nn.MSELoss()(adjs, batch_relations)
-        # epoch_train_acc += edge_accuracy(adjs, batch_relations)
         epoch_train_acc += edge_tot_pearson(adjs, batch_relations)
 
         # output loss
@@ -58,7 +57,6 @@ def train_epoch(model, optimizer, device, train_loader, args, epoch):
     epoch_train_acc /= len(train_loader)
 
     return optimizer, epoch_loss, epoch_train_acc
-    # return optimizer, epoch_loss, epoch_train_acc, epoch_kl, epoch_nll
 
 
 def evaluate_network(model, device, test_loader, args, epoch):
@@ -154,17 +152,11 @@ if __name__ == '__main__':
         os.mkdir(save_folder)
     print(f'results save folder: {save_folder}')
 
-    # define model & optimizer
-    # model = RIFormer(args.num_nodes, args.input_dim, args.hid_dim, args.output_dim, args.pred_steps,
-    #          args.num_heads, args.enc_emb_type, args.enc_num_layers, args.tau, args.dec_num_layers,
-    #          residual=args.residual,
-    #          PE=args.PE, prop=args.prop, predictor_type=args.predictor)
     model = Encoder(args.num_nodes, args.input_dim, args.hid_dim, args.output_dim, args.num_heads,
                     args.enc_emb_type, args.enc_num_layers, args.pred_steps, args.dropout, args.tau,
                     residual=args.residual)
     model.to(device)
     optimizer = optim.Adam(model.parameters(), lr=args.init_lr, weight_decay=args.weight_decay)
-    # optimizer = optim.Adam(model.parameters())
     scheduler = optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode='max',
                                                      factor=args.lr_reduce_factor,
                                                      patience=args.lr_schedule_patience,
@@ -205,13 +197,9 @@ if __name__ == '__main__':
                 epoch_val_losses.append(epoch_val_loss)
                 epoch_train_accs.append(epoch_train_acc)
                 epoch_val_accs.append(epoch_val_acc)
-                # epoch_train_kls.append(epoch_train_kl)
-                # epoch_train_nlls.append(epoch_train_nll)
 
                 writer.add_scalar('train/_loss', epoch_train_loss, epoch)
                 writer.add_scalar('train/_acc', epoch_train_acc, epoch)
-                # writer.add_scalar('train/_kl', epoch_train_kl, epoch)
-                # writer.add_scalar('train/_nll', epoch_train_nll, epoch)
                 writer.add_scalar('val/_loss', epoch_val_loss, epoch)
                 writer.add_scalar('test/_acc', epoch_val_acc, epoch)
                 writer.add_scalar('learning_rate', optimizer.param_groups[0]['lr'], epoch)
@@ -220,8 +208,6 @@ if __name__ == '__main__':
                                'lr': '%.4e' % optimizer.param_groups[0]['lr'],
                                'train_loss': '%.4f' % epoch_train_loss,
                                'train_acc': '%.4f' % epoch_train_acc,
-                               # 'train_kl': '%.4f' % epoch_train_kl,
-                               # 'train_nll': '%.4f' % epoch_train_nll
                                'val_loss': '%.4f' % epoch_val_loss,
                                'val_acc': '%.4f' % epoch_val_acc
                                }
@@ -283,7 +269,3 @@ if __name__ == '__main__':
     # ======================================================================================= #
     writer.close()
 
-    # ===== message sender ===== #
-    from SendMsg import sendMsg
-
-    sendMsg()

@@ -14,7 +14,8 @@ We present RIVA, a novel relational inference model that incorporates a variable
 - Pytorch 1.0+ (written for 1.13.0)
 
 ## Data generation
-See ./data/data_generator/generate_dataset.py
+See ./data/data_generator/generate_dataset.py 
+
 Generate datasets:
 * spring
 ```

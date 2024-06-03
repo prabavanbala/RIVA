@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 from data.my_dataset import SimDataset2D, SimDataset1D
 from modules.RIVA import RIVA_heter
 from utils.args import arg_parse
-from utils.metrics import nll_gaussian, kl_categorical_uniform, mse, edge_tot_pearson, edge_sam_pearson
+from utils.metrics import nll_gaussian, kl_categorical_uniform, edge_tot_pearson, edge_sam_pearson
 
 # ######### #
 params = {
@@ -41,18 +41,16 @@ def evaluate_network(model, device, test_loader, args, epoch=0):
             batch_feats, batch_targets, batch_relations = batch_feats.to(device), batch_targets.to(
                 device), batch_relations.to(device)
 
-            output, adjs = model(batch_feats)
+            output, prob, g_adj = model(batch_feats)
 
             # adj loss
-            adj_loss = nn.MSELoss()(adjs, batch_relations)
+            adj_loss = kl_categorical_uniform(prob, num_nodes=args.num_nodes)
             epoch_adj_loss += adj_loss.detach().item()
 
-            # adj accuracy(edge_accuracy for discrete data and pearson for continuous data)
-            # epoch_test_acc += edge_accuracy(adjs, batch_relations)
-            epoch_test_acc += edge_tot_pearson(adjs, batch_relations)
+            epoch_test_acc += edge_tot_pearson(g_adj, batch_relations)
 
             # output loss
-            output_loss = nn.MSELoss()(output, batch_targets)
+            output_loss = nll_gaussian(output, batch_targets)
             epoch_output_loss += output_loss.detach().item()
 
             # total loss
@@ -63,7 +61,7 @@ def evaluate_network(model, device, test_loader, args, epoch=0):
         epoch_loss /= len(test_loader)
         epoch_test_acc /= len(test_loader)
 
-    return adjs, output, epoch_adj_loss, epoch_output_loss, epoch_loss, epoch_test_acc
+    return g_adj, output, epoch_adj_loss, epoch_output_loss, epoch_loss, epoch_test_acc
 
 
 if __name__ == '__main__':

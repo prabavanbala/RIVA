@@ -353,19 +353,18 @@ class RIVA_heter(nn.Module):
                                self.dec_num_layers, pred_steps=self.pred_steps, dropout=self.dropout,
                                residual=self.residual, PE=self.PE, extra_prop=self.prop,
                                predictor_type=self.predictor_type)
-        self.edge_mapper = nn.Sequential(
-            nn.Linear(2, 512, bias=True),
-            nn.ReLU(),
-            nn.Linear(512, 1, bias=True)
-        )
 
     def forward(self, h):
-        # encoder
         h, logits = self.encoder(h)
-        adj = self.edge_mapper(logits)
-        adj = torch.squeeze(adj)
+
+        g_adj = F.gumbel_softmax(logits, dim=-1, tau=self.tau, hard=False, eps=1e-10)
+
+        prob = F.softmax(logits / self.tau, dim=-1)
+
+        assert (prob.shape[-1] == 2)
+        adj = g_adj[..., 0]
         output = self.decoder(h, adj)
-        return output, adj
+        return output, prob, adj
 
 
 if __name__ == '__main__':

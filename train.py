@@ -44,30 +44,15 @@ def train_epoch(model, optimizer, device, train_loader, epoch):
         loss.backward()
         optimizer.step()
 
-        # print training information every 25 mini-batches
-        # if (batch_idx + 1) % 25 == 0:
-        #     print('\rTrain Epoch: {} [{}/{} ({:.0f}%)]\tLoss: {:.4f}'.format(
-        #         epoch, batch_idx * len(batch_feats), len(train_loader.dataset),
-        #                100. * batch_idx / len(train_loader), loss.item()), end='')
-        # sys.stdout.flush()
-
         epoch_loss += loss.item()
         epoch_kl += loss_kl.item()
         epoch_nll += loss_nll.item()
-        # epoch_train_acc += accuracy(output, batch_targets)
-    # epoch_loss /= (batch_idx + 1)
-    # epoch_train_acc /= (batch_idx + 1)
+
     epoch_loss /= len(train_loader)
     epoch_kl /= len(train_loader)
     epoch_nll /= len(train_loader)
-    # epoch_train_acc /= len(train_loader)
 
-    # for name, parms in model.named_parameters():
-    #     print('-->name:', name, '-->grad_requirs:', parms.requires_grad, '--weight', torch.mean(parms.data),
-    #           ' -->grad_value:', torch.mean(parms.grad))
     return optimizer, epoch_loss, epoch_train_acc, epoch_kl, epoch_nll
-
-    # optimizer, epoch_train_loss, epoch_train_acc, epoch_train_kl, epoch_train_nll
 
 
 def evaluate_network(model, device, test_loader, epoch):
@@ -83,25 +68,16 @@ def evaluate_network(model, device, test_loader, epoch):
                 device), batch_relations.to(device)
 
             output, prob, g_adj = model(batch_feats)
-            # output, g = model(batch_feats)
 
             loss_nll = nll_gaussian(output, batch_targets)
             loss_kl = kl_categorical_uniform(prob, num_nodes=args.num_nodes)
-            # loss_kl = kl_categorical_uniform(g_adj, num_nodes=args.num_nodes)
             loss = loss_nll + loss_kl
 
             epoch_test_loss += loss.detach().item()
-            # epoch_test_acc += accuracy(batch_feats, batch_targets)
 
-        # epoch_test_loss /= (batch_idx + 1)
-        # epoch_test_acc /= (batch_idx + 1)
         epoch_test_loss /= len(test_loader)
         epoch_kl += loss_kl.item()
         epoch_nll += loss_nll.item()
-        # epoch_test_acc /= len(test_loader)
-
-        # print('\rTest set: Average loss: {:.4f}, Accuracy: {:.2f}\t'.format(
-        #     epoch_test_loss, epoch_test_acc))
 
     return epoch_test_loss, epoch_test_acc
 
@@ -187,7 +163,7 @@ if __name__ == '__main__':
                                                      verbose=True)
     # train process
     # At any point you can hit Ctrl + C to break out of training early.
-    writer = SummaryWriter(log_dir=save_folder + 'log/')  # './results/config_demo-exp2023-11-11/log/'
+    writer = SummaryWriter(log_dir=save_folder + 'log/')
     epoch_train_losses, epoch_val_losses = [], []
     epoch_train_accs, epoch_val_accs = [], []
     epoch_train_kls, epoch_train_nlls = [], []
@@ -235,11 +211,9 @@ if __name__ == '__main__':
 
                 # Saving checkpoint
                 ckpt_dir = os.path.join(save_folder, "RUN_")
-                # './results/config_demo-exp2023-11-11/RUN_'
                 if not os.path.exists(ckpt_dir):
                     os.makedirs(ckpt_dir)
                 ckpt_path = '{}.pkl'.format(ckpt_dir + "/epoch_" + str(epoch))
-                # './results/config_demo-exp2023-11-11/RUN_/epoch_11.pkl'
                 torch.save(model.state_dict(), ckpt_path)
 
                 files = glob.glob(ckpt_dir + '/*.pkl')
@@ -278,10 +252,10 @@ if __name__ == '__main__':
         print('\n' + '-' * 89)
         print('Exiting from training early because of KeyboardInterrupt')
     # ======================================================================================= #
-    test_loss, _ = evaluate_network(model, device, test_loader, epoch)
-    train_loss, _ = evaluate_network(model, device, train_loader, epoch)
-    print("Test Loss: {:.4f}".format(test_loss))
-    print("Train Loss: {:.4f}".format(train_loss))
+    # test_loss, _ = evaluate_network(model, device, test_loader, epoch)
+    # train_loss, _ = evaluate_network(model, device, train_loader, epoch)
+    # print("Test Loss: {:.4f}".format(test_loss))
+    # print("Train Loss: {:.4f}".format(train_loss))
     print("Convergence Time (Epochs): {:.4f}".format(epoch))
     print("TOTAL TIME TAKEN: {:.4f}s".format(time.time() - start0))
     print("AVG TIME PER EPOCH: {:.4f}s".format(np.mean(per_epoch_time)))

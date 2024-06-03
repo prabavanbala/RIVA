@@ -16,7 +16,7 @@ from data.my_dataset import SimDataset2D, SimDataset1D
 from modules.RIVA import RIVA_heter
 
 from utils.args import arg_parse
-from utils.metrics import edge_accuracy, edge_tot_pearson
+from utils.metrics import edge_accuracy, edge_tot_pearson, nll_gaussian, kl_categorical_uniform
 
 from utils.utils import set_seeds
 
@@ -37,20 +37,20 @@ def train_epoch(model, optimizer, device, train_loader, args, epoch):
 
         optimizer.zero_grad()
         # model.forward()
-        output, g_adj = model(batch_feats)
+        output, prob, g_adj = model(batch_feats)
 
-        loss_edge = nn.MSELoss()(g_adj, batch_relations)
-        loss_output = args.variance * nn.MSELoss()(output, batch_targets)
-        # loss_output = nn.MSELoss()(output, batch_targets) / args.variance
-        loss = loss_edge + loss_output
+        loss_nll = nll_gaussian(output, batch_targets)
+        loss_kl = kl_categorical_uniform(prob, num_nodes=args.num_nodes)
+
+        loss = loss_nll + loss_kl
 
         # backward and update optimizer
         loss.backward()
         optimizer.step()
 
         epoch_loss += loss.item()
-        epoch_edge += loss_edge.item()
-        epoch_output += loss_output.item()
+        epoch_edge += loss_kl.item()
+        epoch_output += loss_nll.item()
         epoch_train_acc += edge_tot_pearson(g_adj, batch_relations)
     # epoch_loss /= (batch_idx + 1)
     # epoch_train_acc /= (batch_idx + 1)
@@ -166,9 +166,9 @@ if __name__ == '__main__':
 
     # define model & optimizer
     model = RIVA_heter(args.num_nodes, args.input_dim, args.hid_dim, args.output_dim, args.pred_steps,
-                         args.num_heads, args.enc_emb_type, args.enc_num_layers, args.tau, args.dec_num_layers,
-                         residual=args.residual,
-                         PE=args.PE, prop=args.prop, predictor_type=args.predictor)
+                       args.num_heads, args.enc_emb_type, args.enc_num_layers, args.tau, args.dec_num_layers,
+                       residual=args.residual,
+                       PE=args.PE, prop=args.prop, predictor_type=args.predictor)
     model.to(device)
     optimizer = optim.Adam(model.parameters(), lr=args.init_lr, weight_decay=args.weight_decay)
     # optimizer = optim.Adam(model.parameters())
