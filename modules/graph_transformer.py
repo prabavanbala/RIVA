@@ -4,6 +4,7 @@ import torch.nn.functional as F
 
 import numpy as np
 import math
+#import time
 
 """
     Single Attention Head
@@ -76,16 +77,42 @@ class MultiHeadAttentionLayer(nn.Module):
         Q_h = torch.matmul(h, self.WQ) + self.bias_Q
         K_h = torch.matmul(h, self.WK) + self.bias_K
         V_h = torch.matmul(h, self.WV) + self.bias_V
-
-        # input dim: [batch_size, num_nodes, in_dim]
-        relations = torch.bmm(Q_h, K_h.transpose(1, 2)) / np.sqrt(self.out_dim)
+        #assert Q_h.dim() == 3
+        #assert K_h.dim() == 3
 
         # does it need to add softmax?
         # att = F.softmax(relations, dim=-1)  # should be changed
 
-        att = torch.matmul(relations, V_h)
+        # input dim: [batch_size, num_nodes, in_dim] #we comm this block out and try something new to improve AUC (diff)
+        #relations = torch.bmm(Q_h, K_h.transpose(1, 2)) / np.sqrt(self.out_dim) #1
+        #att = torch.matmul(relations, V_h) #2
+        #return att, relations  # relations=Q*K^T/sqrt(d_k) #3
 
-        return att, relations  # relations=Q*K^T/sqrt(d_k)
+        #relations = torch.bmm(Q_h, K_h.transpose(1, 2)) / np.sqrt(self.out_dim)
+
+        #if torch.rand(1).item() < 0.001: #debug start
+            #print('relations.mean(): ', relations.mean())
+            #print('relations.std(): ', relations.std())
+        
+            #edge_mask = batch_relations.bool()
+        
+            #print('relations[edge_mask].mean(); ', relations[edge_mask].mean())
+            #print('relations[~edge_mask].mean(): ', relations[~edge_mask].mean()) #debug end
+
+        #att = torch.matmul(relations, V_h)
+        
+        #graph_relations = relations.clone()
+
+        scores = torch.bmm(Q_h, K_h.transpose(1, 2))
+        scores = scores / math.sqrt(self.out_dim)
+        
+        att = F.softmax(scores, dim=-1)
+        
+        output = torch.bmm(att, V_h)
+        
+        return output, scores
+        
+        #return att, relations
 
 
 '''
@@ -124,13 +151,64 @@ class MaskedMultiHeadAttentionLayer(nn.Module):
         K_h = torch.matmul(h, self.WK) + self.bias_K
         V_h = torch.matmul(h, self.WV) + self.bias_V
 
-        QK = torch.matmul(Q_h, K_h.transpose(1, 2)) / np.sqrt(self.out_dim)
-        Masked_QK = torch.mul(QK, g)  # QK .* adj
+        #Masked_QK = torch.mul(QK, g)  # QK .* adj #1/2
 
-        # output = F.softmax(Masked_QK, dim=1)
-        output = torch.matmul(Masked_QK, V_h)
+        #output = F.softmax(Masked_QK, dim=1)
+        #output = torch.matmul(Masked_QK, V_h) #2/2
 
-        return output, Masked_QK  # output also only includes partial information
+        #attention_scores = QK.masked_fill(g == 0, mask_value)
+        #t0 = time.time()
+        QK = torch.bmm(Q_h, K_h.transpose(1, 2)) / math.sqrt(self.out_dim)
+        #print("QK:", time.time()-t0)
+
+        mask_value = -1e9
+        
+        #attention_scores = QK.masked_fill(g < 0.5, mask_value)
+
+        #we mask this to avoid -1e9 or Nan
+        self_mask = torch.eye(g.size(1), device=g.device)
+        g = g + self_mask.unsqueeze(0)
+        #print('QK.shape: ', QK.shape)
+        #print('g.shape: ',g.shape)
+        #print('QK.type: ',QK.dtype)
+        #print('g.type: ',g.dtype)
+        
+        attention_scores = QK.masked_fill(g < 0.5, -1e9)
+        #attention_scores = QK + torch.log(g + 1e-8)
+        #threshold = max(0.1, 0.5 * (1 - epoch / 100))
+        #attention_scores = QK.masked_fill(g < threshold, -1e9)
+
+        #attention_scores = QK + torch.log(prob[...,1] + 1e-8)
+        #attention_weights = F.softmax(attention_scores, dim=-1)
+
+        '''if epoch < 50:
+            # soft graph guidance
+            attention_scores = QK + torch.log(g + 1e-8)
+        
+        else:
+            # gradually enforce graph structure
+            threshold = max(0.1, 0.5 * (1 - epoch / 100))
+        
+            attention_scores = QK.masked_fill(
+                g < threshold,
+                -1e9
+            )'''
+        
+        attention_weights = F.softmax(attention_scores, dim=-1)
+
+
+        #attention_weights = F.softmax(QK, dim=-1)
+        #attention_weights = attention_weights * g
+        #attention_weights = attention_weights / (
+        #    attention_weights.sum(dim=-1, keepdim=True) + 1e-8
+        #)
+
+        #t0 = time.time()
+        output = torch.bmm(attention_weights, V_h)
+        #print("bmm:", time.time()-t0)
+
+        #return output, Masked_QK  # output also only includes partial information
+        return output, attention_weights
 
 
 """
@@ -168,6 +246,8 @@ class GraphTransformerLayer(nn.Module):
         self.batch_norm2 = nn.LayerNorm(self.out_dim)
 
     def forward(self, h):
+        #assert h.dim() == 3, f"GraphTransformer expects [B,N,F], got {h.shape}"
+        #print("h shape into attention:", h.shape)
         h_res1 = h  # for first residual connection, shape as self.hid_dim
 
         h, relations = self.attention(h)

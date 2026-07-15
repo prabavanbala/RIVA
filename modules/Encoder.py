@@ -50,6 +50,10 @@ class Encoder(nn.Module):
         # self.predictor = EncPredictor_MLP(self.num_nodes, self.hid_dim, self.pred_steps)
 
     def forward(self, h):
+        #if h.dim() == 4:
+            # collapse accidental adjacency dimension
+            #h = h.mean(dim=2)   # [B, N, F] approx fix
+    
         h = self.embedding_h(h)
 
         h, logits = self.transformer_layers[0](h)

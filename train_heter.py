@@ -39,7 +39,7 @@ def train_epoch(model, optimizer, device, train_loader, args, epoch):
         # model.forward()
         output, prob, g_adj = model(batch_feats)
 
-        loss_nll = nll_gaussian(output, batch_targets)
+        loss_nll = nll_gaussian(output, batch_targets, variance=args.variance)
         loss_kl = kl_categorical_uniform(prob, num_nodes=args.num_nodes)
 
         loss = loss_nll + loss_kl

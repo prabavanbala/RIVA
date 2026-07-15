@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 from data.my_dataset import SimDataset2D, SimDataset1D
 from modules.Encoder import Encoder
 from utils.args import arg_parse
-from utils.metrics import nll_gaussian, kl_categorical_uniform, mse, edge_accuracy, edge_tot_pearson, edge_sam_pearson
+from utils.metrics import nll_gaussian, kl_categorical_uniform, edge_accuracy, edge_tot_pearson, edge_sam_pearson
 
 # ######### #
 params = {
@@ -108,7 +108,7 @@ if __name__ == '__main__':
                          input_length=args.input_dim, lable_length=args.pred_steps),
             batch_size=SimDataset2D(dataset=args.dataset, flag='test').__len__(), shuffle=False,
             generator=torch.Generator(device='cpu'))
-    ckpt_content_path = 'TO BE ADDED'
+    ckpt_content_path = 'results/cfg_default_kuramoto-kuramoto5-sinphix-exp2026-07-07/RUN_/best_val_epoch113_acc0.8773.pkl'
     pred_path = './results_enc/predictions/' + ckpt_content_path.split('/')[1]
     ckpt_path = './' + ckpt_content_path
 

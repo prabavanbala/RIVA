@@ -50,7 +50,7 @@ def evaluate_network(model, device, test_loader, args, epoch=0):
             epoch_test_acc += edge_tot_pearson(g_adj, batch_relations)
 
             # output loss
-            output_loss = nll_gaussian(output, batch_targets)
+            output_loss = nll_gaussian(output, batch_targets,variance=args.variance)
             epoch_output_loss += output_loss.detach().item()
 
             # total loss
@@ -101,7 +101,7 @@ if __name__ == '__main__':
                          lable_length=args.pred_steps),
             batch_size=SimDataset2D(dataset=args.dataset, flag='test').__len__(), shuffle=False,
             generator=torch.Generator(device='cpu'))
-    ckpt_content_path = 'TO BE ADDED'
+    ckpt_content_path = 'results/cfg_default_kuramoto-kuramoto5-sinphix-exp2026-07-05/RUN_/best_val_epoch310_loss24746.3022.pkl'
     pred_path = './results/predictions/' + ckpt_content_path.split('/')[1]
     ckpt_path = './' + ckpt_content_path
 

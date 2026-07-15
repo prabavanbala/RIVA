@@ -21,6 +21,9 @@ class Encoder(nn.Module):
         self.tau = tau
         self.residual = residual
 
+        #print("Encoder emb_type =", self.emb_type)
+        #print("type of emb_type", type(self.emb_type), self.emb_type)
+
         if self.emb_type == 1:
             self.embedding_h = nn.Linear(self.in_dim, self.hid_dim, bias=True)
         else:
@@ -35,7 +38,14 @@ class Encoder(nn.Module):
         self.transformer_layers = nn.ModuleList(
             [GraphTransformerLayer(self.num_nodes, self.hid_dim, self.out_dim, self.num_heads, dropout=self.dropout,
                                    residual=self.residual) for _ in range(self.num_layers)])
-        self.linear_1 = nn.Sequential(
+
+        self.edge_mlp = nn.Sequential(
+            nn.Linear(2 * self.hid_dim, self.hid_dim),
+            nn.ReLU(),
+            nn.Linear(self.hid_dim, 1)
+        )
+        
+        '''self.linear_1 = nn.Sequential(
             nn.Linear(self.num_nodes, self.num_nodes * 2, bias=True),
             nn.ReLU(),
             nn.Linear(self.num_nodes * 2, self.num_nodes, bias=True),
@@ -44,19 +54,69 @@ class Encoder(nn.Module):
             nn.Linear(self.num_nodes, self.num_nodes * 2, bias=True),
             nn.ReLU(),
             nn.Linear(self.num_nodes * 2, self.num_nodes, bias=True),
-        )
+        )'''
+        '''self.edge_predictor = nn.Sequential(
+        nn.Linear(self.hid_dim, self.hid_dim),
+        nn.ReLU(),
+        nn.Linear(self.hid_dim, 1)
+        )'''
 
     def forward(self, h):
         h = self.embedding_h(h)
+        #print("encoder input:", h.shape)
         # h, logits = self.transformer_layers[0](h)
+        '''for transformer_layer in self.transformer_layers:
+            h, logit = transformer_layer(h)
+            # logits = logits + logit'''
+        logits_sum = 0
+
         for transformer_layer in self.transformer_layers:
             h, logit = transformer_layer(h)
-            # logits = logits + logit
+            logits_sum = logits_sum + logit
+        
+        logit = logits_sum / len(self.transformer_layers)
         # logits = logits / self.num_layers  # get the average of all logits computed by GraphTransformerLayers
 
-        edges_1 = self.linear_1(logit) + logit
-        edges_0 = self.linear_0(logit) + logit
-        logits = torch.stack([edges_1, edges_0], dim=-1)
+        #edges_1 = self.linear_1(logit) + logit
+        #edges_0 = self.linear_0(logit) + logit
+        #logits = torch.stack([edges_1, edges_0], dim=-1)
+
+        #these 3 lines commented out to try something new for better prediction
+        #edges_1 = self.linear_1(logit)
+        #edges_0 = self.linear_0(logit)
+        #logits = torch.stack([edges_1, edges_0], dim=-1)
+
+        #print('edges_1.mean(): ', edges_1.mean())
+        #print('edges_0.mean(): ', edges_0.mean())
+        
+        #print('edges_1-edges_0: ', (edges_1-edges_0).abs().mean())
+
+        #edge_logits = self.edge_predictor(logit).squeeze(-1)
+
+        # make two-class logits for Gumbel softmax
+        '''logits = torch.stack(
+            [
+                -edge_logits,   # class 0: no edge
+                edge_logits     # class 1: edge
+            ],
+            dim=-1
+        )
+        
+        return h, logits, edge_logits'''
+        hi = h.unsqueeze(2).expand(-1, -1, self.num_nodes, -1)
+        hj = h.unsqueeze(1).expand(-1, self.num_nodes, -1, -1)
+        
+        pair = torch.cat([hi, hj], dim=-1)
+        
+        edge_logits = self.edge_mlp(pair).squeeze(-1)
+        
+        logits = torch.stack(
+            [
+                -edge_logits,
+                edge_logits
+            ],
+            dim=-1
+        )
 
         return h, logits
 
@@ -289,7 +349,7 @@ class RIVA(nn.Module):
                                residual=self.residual, PE=self.PE, extra_prop=self.prop,
                                predictor_type=self.predictor_type)
 
-    def forward(self, h):
+    '''def forward(self, h):
         # encoder
         h, logits = self.encoder(h)
         # get the logtis and then sample a network structure
@@ -319,7 +379,40 @@ class RIVA(nn.Module):
         assert (prob.shape[-1] == 2)
         adj = g_adj[..., 0]
         output = self.decoder(h, adj)
-        return output, prob, adj
+        return output, prob, adj'''
+    
+    def forward(self, h):
+
+        h, logits = self.encoder(h)
+    
+        '''if not self.training:
+            pass
+    
+        if torch.rand(1).item() < 0.001:
+            print("logits mean:", logits.mean().item())
+            print("logits std:", logits.std().item())
+            print("logits sample:", logits[0,0,0])'''
+    
+        g_adj = F.gumbel_softmax(
+            logits,
+            dim=-1,
+            tau=self.tau,
+            hard=not self.training,
+            #eps=1e-10
+        )
+        #print("encoder logits:", logits[0,0,0])
+        #print("encoder logits mean:", logits.mean().item())
+        #print("encoder logits std:", logits.std().item())
+    
+        prob = F.softmax(logits / self.tau, dim=-1)
+
+        #print("after softmax:", prob[0,0,0])
+        #print("tau:", self.tau)
+    
+        adj = g_adj[...,1]
+        output = self.decoder(h, adj)
+    
+        return output, prob, adj, logits
 
 
 class RIVA_heter(nn.Module):

@@ -1,0 +1,66 @@
+# extra parameters
+model_name: RIVA
+
+# train & test hyper-parameters
+seed: 42
+num_epochs: 302
+batch_size: 128
+init_lr: 1e-5
+weight_decay: 0.0
+lr_reduce_factor: 0.9
+lr_schedule_patience: 10
+min_lr: 1e-6
+
+# diffusion process / stochastic dynamics
+variance: 1e-2
+diffusion_steps: 100
+beta_start: 1e-4
+beta_end: 0.02
+lambda_diff: 1.0
+
+# model hyper-parameters
+num_nodes: 5
+#num_nodes: 50 
+num_heads: 4
+#num_heads: 8
+dropout: 0.0
+residual: true
+pred_steps: 10
+
+# encoder parameters
+enc_num_layers: 1
+#enc_num_layers: 3
+enc_emb_type: 1
+graph_structure: 1
+
+# decoder parameters prop=True
+dec_num_layers: 3
+#PE: false
+prop: false
+#prop: True
+prop_depth: 2
+predictor: MLP
+
+# dimensions of input feature
+input_dim: 50
+hid_dim: 64
+output_dim: 64
+#input_dim: 1
+#hid_dim: 256
+#output_dim: 256
+
+# gumbel-softmax / graph inference
+tau: 0.5
+#tau: 1.5
+hard: true
+eps: 1e-10
+
+# dataset (IMPORTANT: amortized diffusion loader expects pickle path)
+dataset: diffusion_amortized
+data_path: ./data/data_generator/DF_AMORTIZED_ER_5.pickle
+
+# sequence settings (VERY important for diffusion)
+input_length: 50
+
+# output / logging
+result_path: ./results/

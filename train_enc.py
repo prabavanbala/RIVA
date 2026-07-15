@@ -219,15 +219,25 @@ if __name__ == '__main__':
                 # './results/config_demo-exp2023-11-11/RUN_'
                 if not os.path.exists(ckpt_dir):
                     os.makedirs(ckpt_dir)
-                ckpt_path = '{}.pkl'.format(ckpt_dir + "/epoch_" + str(epoch))
-                # './results/config_demo-exp2023-11-11/RUN_/epoch_11.pkl'
+                ckpt_path = os.path.join(ckpt_dir, f"epoch_{epoch}.pkl")
+                #ckpt_path = '{}.pkl'.format(ckpt_dir + "/epoch_" + str(epoch)) #commented bcz train_enc
+                # './results/config_demo-exp2023-11-11/RUN_/epoch_11.pkl' 
                 torch.save(model.state_dict(), ckpt_path)
-                files = glob.glob(ckpt_dir + '/*.pkl')
+                files = glob.glob(os.path.join(ckpt_dir, "*.pkl"))
+                #files = glob.glob(ckpt_dir + '/*.pkl')
                 for file in files:
-                    if file.split('_')[-1][0] == 'a':
+                    base = os.path.basename(file)
+                    #if file.split('_')[-1][0] == 'a':
+                    #    continue
+                    #epoch_nb = file.split('_')[-1]
+                    #epoch_nb = int(epoch_nb.split('.')[0])
+                    if not base.startswith("epoch_"):
                         continue
-                    epoch_nb = file.split('_')[-1]
-                    epoch_nb = int(epoch_nb.split('.')[0])
+                
+                    try:
+                        epoch_nb = int(base.replace("epoch_", "").replace(".pkl", ""))
+                    except ValueError:
+                        continue
                     if epoch_nb < epoch - 1:
                         os.remove(file)
 

@@ -97,12 +97,21 @@ def arg_parse(config_name='config_demo'):
     # parser.add_argument('--log_path', dest='log_path', type=str, default='./logs/',
     #                     help='path of logs.')
 
+    #for diffusion
+    parser.add_argument('--input_length', type=int, default=50,
+                    help='input sequence length')
+
+    parser.add_argument('--data_path', type=str, default=None,
+                    help='path to amortized diffusion dataset')
+
     with open('./configs/' + config_name + '.yaml') as f:
         config_args = yaml.safe_load(f)
         # print(config_args)
-    f.close()
+    #f.close() #cfg fix 1/2
     parser.set_defaults(**config_args)
-    return parser.parse_args()
+    #return parser.parse_args() #cfg fix 2/2
+    args = parser.parse_args([])
+    return args
 
 
 if __name__ == '__main__':

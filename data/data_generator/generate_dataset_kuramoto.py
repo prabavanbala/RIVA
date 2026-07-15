@@ -11,7 +11,7 @@ import os
 parser = argparse.ArgumentParser()
 parser.add_argument('--num-train', type=int, default=50000,
                     help='Number of training simulations to generate.')
-parser.add_argument('--num-valid', type=int, default=2,
+parser.add_argument('--num-valid', type=int, default=10000, #2
                     help='Number of validation simulations to generate.')
 parser.add_argument('--num-test', type=int, default=10000,
                     help='Number of test simulations to generate.')
