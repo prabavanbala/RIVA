@@ -47,17 +47,37 @@ class Encoder(nn.Module):
         )
 
     def forward(self, h):
+        # Temporal trajectory embedding
         h = self.embedding_h(h)
-        # h, logits = self.transformer_layers[0](h)
+    
+        # Collect graph relations from all transformer layers
+        '''layer_logits = []
+    
         for transformer_layer in self.transformer_layers:
             h, logit = transformer_layer(h)
-            # logits = logits + logit
-        # logits = logits / self.num_layers  # get the average of all logits computed by GraphTransformerLayers
+            layer_logits.append(logit)
+    
+        # Average graph relations across encoder layers
+        logits = torch.stack(layer_logits, dim=0).mean(dim=0)'''
 
-        edges_1 = self.linear_1(logit) + logit
-        edges_0 = self.linear_0(logit) + logit
-        logits = torch.stack([edges_1, edges_0], dim=-1)
+        for transformer_layer in self.transformer_layers:
+            h, logit = transformer_layer(h)
+        
+        logits = logit
+    
+        # Convert relations into edge / non-edge logits
+        #edge_logits = self.linear_1(logits) + logits
+        #no_edge_logits = self.linear_0(logits) + logits
 
+        #edge_logits = self.linear_1(logits)
+        #no_edge_logits = self.linear_0(logits)
+
+        edge_logits = logits
+        no_edge_logits = -logits
+
+        # Last dimension: [edge, no_edge]
+        logits = torch.stack([edge_logits, no_edge_logits], dim=-1)
+    
         return h, logits
 
 
@@ -289,9 +309,21 @@ class RIVA(nn.Module):
                                residual=self.residual, PE=self.PE, extra_prop=self.prop,
                                predictor_type=self.predictor_type)
 
+    def forward_with_graph(self, h, true_graph):
+        # Encoder still produces node embeddings
+        h, _ = self.encoder(h)
+    
+        # Use the provided graph instead of inferred graph
+        adj = true_graph
+    
+        output = self.decoder(h, adj)
+    
+        return output
+    
     def forward(self, h):
         # encoder
         h, logits = self.encoder(h)
+
         # get the logtis and then sample a network structure
 
         # in training, hard = false; in eval, hard = true -> (now, deprecated)
@@ -306,6 +338,7 @@ class RIVA(nn.Module):
         # add param tau to softmax of prob
         prob = F.softmax(logits / self.tau, dim=-1)
 
+
         # ############################################################### #
         # ==================Partial variables structure ================= #
         #  enc output:   logits  ([num_nodes,num_nodes,2])                #
@@ -319,6 +352,14 @@ class RIVA(nn.Module):
         assert (prob.shape[-1] == 2)
         adj = g_adj[..., 0]
         output = self.decoder(h, adj)
+        '''# ---------- DEBUG ----------
+        if not self.training:
+            zero_adj = torch.zeros_like(adj)
+            output_zero = self.decoder(h, zero_adj)
+        
+            diff = torch.mean(torch.abs(output - output_zero))
+            print("Decoder graph influence:", diff.item())
+        # ---------------------------'''
         return output, prob, adj
 
 

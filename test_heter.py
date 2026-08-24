@@ -50,7 +50,7 @@ def evaluate_network(model, device, test_loader, args, epoch=0):
             epoch_test_acc += edge_tot_pearson(g_adj, batch_relations)
 
             # output loss
-            output_loss = nll_gaussian(output, batch_targets)
+            output_loss = nll_gaussian(output, batch_targets, variance=args.variance)
             epoch_output_loss += output_loss.detach().item()
 
             # total loss
@@ -101,7 +101,7 @@ if __name__ == '__main__':
                          lable_length=args.pred_steps),
             batch_size=SimDataset2D(dataset=args.dataset, flag='test').__len__(), shuffle=False,
             generator=torch.Generator(device='cpu'))
-    ckpt_content_path = 'TO BE ADDED'
+    ckpt_content_path = 'results/cfg_default_kuramoto-kuramoto10-sinphix-exp2026-08-01(pred50-peFalse)/RUN_/best_val_epoch392_loss0.3005.pkl'
     pred_path = './results/predictions/' + ckpt_content_path.split('/')[1]
     ckpt_path = './' + ckpt_content_path
 
@@ -114,7 +114,7 @@ if __name__ == '__main__':
 
     start = time.time()  # used for record time for each epoch.
     # pred_output, pred_adj, test_loss, test_acc = evaluate_network(model, device, test_loader, 0)
-    pred_adj, pred_output, test_adj_loss, test_output_loss, test_loss, test_acc = evaluate_network(model, device, test_loader, 0)
+    pred_adj, pred_output, test_adj_loss, test_output_loss, test_loss, test_acc = evaluate_network(model, device, test_loader, args, 0)
 
     # calculate sample accuracy and loss
     _, _, real_adj = next(iter(test_loader))

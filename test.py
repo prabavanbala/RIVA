@@ -10,6 +10,7 @@ from modules.RIVA import RIVA
 from utils.args import arg_parse
 from utils.metrics import nll_gaussian, kl_categorical_uniform, edge_accuracy
 
+
 # ######### #
 params = {
     'font.family': 'Times New Roman',
@@ -33,43 +34,100 @@ def evaluate_network(model, device, test_loader, epoch):
     epoch_test_loss = 0
     epoch_test_acc = 0
 
+    all_preds = []
+    all_targets = []
+
+    ####
+    pred_output = None
+    pred_adj = None
+    true_output = None
+    ####
+
     with (torch.no_grad()):
         for batch_idx, (batch_feats, batch_targets, batch_relations) in enumerate(test_loader):
             batch_feats, batch_targets, batch_relations = batch_feats.to(device), batch_targets.to(
                 device), batch_relations.to(device)
 
             output, prob, g_adj = model(batch_feats)
+            #output = model.forward_with_graph(batch_feats, batch_relations.float())
+            #zero_adj = torch.zeros_like(batch_relations.float())
+            #output = model.forward_with_graph(batch_feats, zero_adj)
+            #ones_adj = torch.ones_like(batch_relations.float())
+            #output = model.forward_with_graph(batch_feats, ones_adj)
             # output, g = model(batch_feats)
 
-            loss_nll = nll_gaussian(output, batch_targets)
+            #all_preds.append(g_adj.detach().cpu().numpy())
+            #all_preds.append(prob[...,0].detach().cpu().numpy())
+
+            edge_prob = prob[..., 0]
+
+            all_preds.append(edge_prob.detach().cpu().numpy())
+            
+            all_targets.append(batch_relations.detach().cpu().numpy())
+
+            loss_nll = nll_gaussian(output, batch_targets, variance=args.variance)
             loss_kl = kl_categorical_uniform(prob, num_nodes=args.num_nodes)
-            loss = loss_nll + loss_kl
+            loss = loss_nll + args.kl_weight * loss_kl
+
+            #loss_nll = nll_gaussian(output, batch_targets, variance=args.variance)
+            #loss = loss_nll
 
             # output, g = model(batch_feats)
             # loss = nn.MSELoss()(output, batch_targets)
 
-            epoch_test_loss += loss.detach().item()
-            epoch_test_acc += edge_accuracy(g_adj, batch_relations)
+            epoch_test_loss += loss.item()
+            epoch_test_acc += edge_accuracy(g_adj, batch_relations) #debug test
 
             if batch_idx == 0:
                 pred_output = output
-                pred_adj = g_adj
+                pred_adj = edge_prob
+                true_output = batch_targets
             else:
                 pred_output = torch.cat([pred_output, output], dim=0)
-                pred_adj = torch.cat([pred_adj, g_adj], dim=0)
 
+                pred_adj = torch.cat([pred_adj, edge_prob], dim=0)
+
+                true_output = torch.cat([true_output, batch_targets], dim=0)
+
+        
+        all_preds = np.concatenate(all_preds, axis=0)
+        all_targets = np.concatenate(all_targets, axis=0)
+        
+        # Remove diagonal (self edges)
+        mask = ~np.eye(args.num_nodes, dtype=bool)
+        
+        pred = all_preds[:, mask]
+        target = all_targets[:, mask]
+        
+        pred = pred.reshape(-1)
+        target = target.reshape(-1)
+
+        print(pred.min(), pred.max(), pred.mean())
+        
+        #graph_auc = roc_auc_score(target.astype(np.int32), pred)
+        #graph_pearson = np.corrcoef(pred, target)[0, 1]
+
+        unique_values = np.unique(target)
+
+        if len(unique_values) == 2:
+            graph_auc = roc_auc_score(target.astype(np.int32), pred)
+            graph_pearson = np.corrcoef(pred, target)[0, 1]
+        else:
+            graph_auc = None
+            graph_pearson = None
+        
         epoch_test_loss /= len(test_loader)
         epoch_test_acc /= len(test_loader)
 
-        print('\rTest set: Average loss: {:.4f}, Accuracy: {:.2f}\t'.format(
-            epoch_test_loss, epoch_test_acc))
-        mse = torch.mean((pred_output - batch_targets) ** 2)
+        mse = torch.mean((pred_output - true_output) ** 2)
+        #mse = torch.mean((pred_output - batch_targets) ** 2)
         # mse1 = myMSE(pred_output, batch_targets)
 
-        auc = roc_auc_score(np.array(batch_relations.cpu()).flatten(), np.array(pred_adj.cpu()).flatten())
+        print('\rTest set: Average loss: {:.4f}, Accuracy: {:.2f}\t'.format(
+            epoch_test_loss, epoch_test_acc))
 
-    # return pred_output, pred_adj, epoch_test_loss, epoch_test_acc
-    return pred_output, pred_adj, epoch_test_loss, epoch_test_acc, mse, auc
+    return pred_output, pred_adj, epoch_test_loss, epoch_test_acc, mse, graph_auc, graph_pearson
+    #return pred_output, epoch_test_loss, mse
 
 
 if __name__ == '__main__':
@@ -103,7 +161,7 @@ if __name__ == '__main__':
             SimDataset1D(dataset=args.dataset, flag='test', field=args.field, lable_length=args.pred_steps),
             batch_size=SimDataset1D(dataset=args.dataset).__len__(), shuffle=False,
             generator=torch.Generator(device='cpu'))
-    elif args.dataset in ['kuramoto5']:
+    elif args.dataset in ['kuramoto5', 'diffusion10', 'diffusion5', 'diffusion5_sde', 'diffusion5_a_sde_0.2', 'diffusion5_a_sde_0.05', 'diffusion5_b_sde_0.2', 'sde_diffusion5_s0.0_b200', 'sde_diffusion5_s0.0_b500', 'sde_diffusion5_s0.01_b200', 'sde_diffusion5_s0.01_b500', 'sde_diffusion5_s0.05_b200', 'sde_diffusion5_s0.05_b500', 'sde_diffusion5_s0.1_b200', 'sde_diffusion5_s0.1_b500', 'sde_diffusion5_s0.2_b200', 'sde_diffusion5_s0.2_b500', 'sde_diffusion5_s0.5_b200', 'sde_diffusion5_s0.5_b500', 'sde_diffusion5_s1.0_b200', 'sde_diffusion5_s1.0_b500', 'sde_diffusion5_s2.0_b200', 'sde_diffusion5_s2.0_b500', 'sde_diffusion5_s4.0_b200', 'sde_diffusion5_s4.0_b500']:
         test_loader = DataLoader(
             SimDataset2D(dataset=args.dataset, flag='test', field=args.field, dim=args.dim,
                          lable_length=args.pred_steps),
@@ -126,7 +184,7 @@ if __name__ == '__main__':
             batch_size=SimDataset2D_unaligned(dataset=args.dataset, flag='test').__len__(), shuffle=False,
             generator=torch.Generator(device='cpu'))
 
-    ckpt_content_path = 'TO BE ADDED'
+    ckpt_content_path = 'results/cfg_default_sde_diffusion_s0.2_b200-sde_diffusion5_s0.2_b200-locx-exp2026-08-23/RUN_/best_val_epoch3_loss893.3211.pkl'
     pred_path = './results/predictions/' + ckpt_content_path.split('/')[1]
     ckpt_path = './' + ckpt_content_path
 
@@ -138,16 +196,21 @@ if __name__ == '__main__':
     model.to(device)
 
     start = time.time()  # used for record time for each epoch.
-    # pred_output, pred_adj, test_loss, test_acc = evaluate_network(model, device, test_loader, 0)
-    pred_output, pred_adj, test_loss, test_acc, mse, auc = evaluate_network(model, device, test_loader, 0)
+    #pred_output, epoch_test_loss, mse = evaluate_network(model, device, test_loader, 0)
+    #pred_output, pred_adj, test_loss, test_acc = evaluate_network(model, device, test_loader, 0)
+    pred_output, pred_adj, epoch_test_loss, epoch_test_acc, mse, graph_auc, graph_pearson = evaluate_network(model, device, test_loader, 0)
 
     print('=' * 80)
     print("TOTAL TIME TAKEN: {:.4f}s".format(time.time() - start))
-    print("Test Accuracy: {:.4f}".format(test_acc))
-    print("Test Loss: {:.4f}".format(test_loss))
+    print("Test Accuracy: {:.4f}".format(epoch_test_acc))
+    print("Test Loss: {:.4f}".format(epoch_test_loss))
     print('Test MSE: {:.4f}'.format(mse))
-    print('Test ACC: {:.4f}'.format(auc))
-    print('Test AUC: {:.4f}'.format(auc))
+    if graph_auc is not None:
+        print("Graph AUC: {:.4f}".format(graph_auc))
+        print("Graph Pearson: {:.4f}".format(graph_pearson))
+    else:
+        print("Graph AUC/Pearson: N/A (continuous graph)")
+    #print('Test ACC: {:.4f}'.format(auc))
     print('=' * 80)
     print(mse)
     # SAVE RESULTS

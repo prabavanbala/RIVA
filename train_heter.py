@@ -4,7 +4,7 @@ import os
 import sys
 import time
 from datetime import datetime
-from torchsummary import summary
+#from torchsummary import summary
 import numpy as np
 import torch
 from tensorboardX import SummaryWriter
@@ -39,7 +39,7 @@ def train_epoch(model, optimizer, device, train_loader, args, epoch):
         # model.forward()
         output, prob, g_adj = model(batch_feats)
 
-        loss_nll = nll_gaussian(output, batch_targets)
+        loss_nll = nll_gaussian(output, batch_targets, variance=args.variance)
         loss_kl = kl_categorical_uniform(prob, num_nodes=args.num_nodes)
 
         loss = loss_nll + loss_kl
@@ -78,7 +78,7 @@ def evaluate_network(model, device, test_loader, args, epoch):
                 device), batch_relations.to(device)
 
             # model.forward()
-            output, g_adj = model(batch_feats)
+            output, prob, g_adj = model(batch_feats)
 
             loss_edge = nn.MSELoss()(g_adj, batch_relations)
             loss_output = args.variance * nn.MSELoss()(output, batch_targets)

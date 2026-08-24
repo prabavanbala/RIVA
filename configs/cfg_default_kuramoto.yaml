@@ -9,10 +9,10 @@ weight_decay: 0.0
 lr_reduce_factor: 0.9
 lr_schedule_patience: 10
 min_lr: 1e-6
-variance: 5e-2  # kuramoto5:5e-2;kuramoto10:5e-5;
+variance: 5e-5  # kuramoto5:5e-2;kuramoto10:5e-5;
 
 # model hype-parameters.
-num_nodes: 5
+num_nodes: 10 # 5 for Kuramoto5
 num_heads: 8
 dropout: 0.0
 residual: true
@@ -37,10 +37,11 @@ output_dim: 256
 tau: 1.5
 hard: true
 eps: 1e-10
+kl_weight: 1.0
 
 # data path.
-dataset: kuramoto5
+dataset: kuramoto10
 field: sinphi
-dim: x # useless(can be anything and no judgement in codes), for this dataset with one dimension
+dim: x 
 
 result_path: ./results/

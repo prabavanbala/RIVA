@@ -8,10 +8,12 @@ import numpy as np
 import argparse
 import os
 
+from generate_diffusion import DiffusionSim
+
 parser = argparse.ArgumentParser()
 parser.add_argument('--num-train', type=int, default=50000,
                     help='Number of training simulations to generate.')
-parser.add_argument('--num-valid', type=int, default=2,
+parser.add_argument('--num-valid', type=int, default=10000,
                     help='Number of validation simulations to generate.')
 parser.add_argument('--num-test', type=int, default=10000,
                     help='Number of test simulations to generate.')
@@ -71,6 +73,12 @@ elif args.sim_type == 'springquad':
 
 elif args.sim_type == 'springchargefspring':
     sim = SpringChargeFspringSim(noise_var=args.noise_strength, n_balls=args.n_balls, box_size=5.0)
+
+elif args.sim_type == 'diffusion':
+
+    sim = DiffusionSim(noise_var=args.noise_strength, n_balls=args.n_balls, edge_prob=0.5, diffusion_rate=0.1)
+
+    suffix = '_diffusion'
 
 np.random.seed(args.seed)
 print(args.savefolder)

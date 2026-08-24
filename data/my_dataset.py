@@ -85,7 +85,7 @@ class SimDataset2D(Dataset):
             data = np.load(f'./data/{dataset}/vel_{flag}.npy')
         elif field == 'loc':
             # data = np.load(f'./data/{dataset}/loc_{flag}_{dataset}.npy')
-            data = np.load(f'./data/{dataset}/vel_{flag}.npy')
+            data = np.load(f'./data/{dataset}/loc_{flag}.npy')
         else:
             print('DATA FIELD ERROR! NO SUCH FIELD!')
             sys.exit()
@@ -152,7 +152,7 @@ class SimDataset2D_unaligned(Dataset):
         if field == 'vel':
             data = np.load(f'./data/{dataset}/vel_{flag}.npy')
         elif field == 'loc':
-            data = np.load(f'./data/{dataset}/vel_{flag}.npy')
+            data = np.load(f'./data/{dataset}/loc_{flag}.npy')
         else:
             print('DATA FIELD ERROR! NO SUCH FIELD!')
             sys.exit()

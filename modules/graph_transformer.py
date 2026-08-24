@@ -80,10 +80,16 @@ class MultiHeadAttentionLayer(nn.Module):
         # input dim: [batch_size, num_nodes, in_dim]
         relations = torch.bmm(Q_h, K_h.transpose(1, 2)) / np.sqrt(self.out_dim)
 
+        sym = (relations - relations.transpose(1,2)).abs().mean()
+
+        #print("sym in MultiHeadAttentionLayer.forward(): ", sym.item())
+
         # does it need to add softmax?
         # att = F.softmax(relations, dim=-1)  # should be changed
 
-        att = torch.matmul(relations, V_h)
+        #att = torch.matmul(relations, V_h)
+        att_weights = F.softmax(relations, dim=-1)
+        att = torch.matmul(att_weights, V_h)
 
         return att, relations  # relations=Q*K^T/sqrt(d_k)
 
@@ -171,6 +177,17 @@ class GraphTransformerLayer(nn.Module):
         h_res1 = h  # for first residual connection, shape as self.hid_dim
 
         h, relations = self.attention(h)
+
+        #debug
+        '''print(
+            "relations in GraphTransformerLayer.forward():",
+            relations.mean().item(),
+            relations.std().item(),
+            relations.min().item(),
+            relations.max().item()
+        )'''
+        #
+        
         h = self.O(h)   # Scaling process
 
         if self.residual:

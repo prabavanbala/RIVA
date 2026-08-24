@@ -100,9 +100,11 @@ def arg_parse(config_name='config_demo'):
     with open('./configs/' + config_name + '.yaml') as f:
         config_args = yaml.safe_load(f)
         # print(config_args)
-    f.close()
+    #f.close()
     parser.set_defaults(**config_args)
-    return parser.parse_args()
+    args = parser.parse_args([])
+    return args
+    #return parser.parse_args()
 
 
 if __name__ == '__main__':

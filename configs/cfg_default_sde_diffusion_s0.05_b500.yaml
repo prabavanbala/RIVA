@@ -1,0 +1,51 @@
+# extra parameters
+model_name: RIVA
+
+# train & test hyper-parameters
+seed: 42
+num_epochs: 1000
+batch_size: 64
+init_lr: 1e-5   #1e-5 0.0001
+weight_decay: 0.0
+lr_reduce_factor: 0.9
+lr_schedule_patience: 10
+min_lr: 1e-6
+variance: 1e-3
+#variance: 5e-5 
+
+# model hyper-parameters
+num_nodes: 5
+num_heads: 4
+dropout: 0.0
+residual: true
+pred_steps: 10
+
+# parameters in encoder
+enc_num_layers: 3
+enc_emb_type: 1
+graph_structure: 1
+
+# parameters in decoder
+dec_num_layers: 3
+prop_depth: 2
+prop: false
+
+#PE: false
+predictor_type: MLP
+
+# dimensions
+input_dim: 100
+hid_dim: 256 #256
+output_dim: 256 #256
+
+tau: 1.5
+ #1.5
+kl_weight: 0.5
+
+# dataset
+dataset: sde_diffusion5_s0.05_b500
+field: loc
+dim: x
+
+# results
+result_path: ./results/
